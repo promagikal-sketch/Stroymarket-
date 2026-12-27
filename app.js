@@ -653,8 +653,8 @@ function renderOrdersPage() {
         <span style="font-weight:800;color:var(--primary);">${o.id}</span>
         <span style="font-size:12px;color:var(--muted);">${o.date}</span>
       </div>
-      <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${o.objectId} • ${o.objectName}</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Прораб: ${o.foreman}</div>
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${o.objectId || o.objId || (o.rows && o.rows[0] && o.rows[0].object_id) || "OBJ-001"} • ${o.objectName || o.objName || o.objectAddress || (o.rows && o.rows[0] && o.rows[0].object_address) || "Объект"}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Прораб: ${o.foreman || (o.rows && o.rows[0] && o.rows[0].foreman) || "Не указан"}</div>
       <div style="font-size:13px;line-height:1.45;">${o.items.map(i => `• ${i.name} — <b>${i.qty} ${i.unit}</b>`).join("<br>")}</div>
     </div>
   `).join("");

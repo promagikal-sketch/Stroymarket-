@@ -511,14 +511,15 @@ body {
 
 .cart-badge {
   position: absolute;
-  top: -2px;
-  right: 16%;
+  top: 2px;
+  left: calc(50% + 10px);
   background: var(--green);
   color: #fff;
   font-size: 10px;
   font-weight: 800;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
 }
 
 /* Модальные окна */

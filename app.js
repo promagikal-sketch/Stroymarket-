@@ -144,6 +144,7 @@ function sanitizeText(raw) {
     .trim();
 }
 
+/* ==================== НАДЁЖНЫЙ ЗАГРУЗЧИК CSV (ПРЯМОЙ + 2 CORS-ШЛЮЗА) ==================== */
 async function fetchCsvWithFallback(url) {
   const cleanUrl = url.trim();
   const sep = cleanUrl.includes("?") ? "&" : "?";
@@ -241,7 +242,7 @@ function parseCatalogCsv(csvText) {
 
     const rawCat = (r[1] || r[0] || "").trim();
     const rawSub = (r[2] || "").trim();
-    const rawName = (r[3] || "").trim();
+    const rawName = (r[3] || "").trim(); // Колонка D
     const rawUnit = (r[4] || "шт").trim();
 
     if (!rawName) continue;
@@ -372,6 +373,7 @@ function updateTopCounter() {
   counterEl.textContent = state.catalog.length > 0 ? `📦 ${state.catalog.length} поз.` : "Нет связи";
 }
 
+/* ==================== УПРАВЛЕНИЕ ОБЪЕКТАМИ И НАВИГАЦИЕЙ ==================== */
 function getActiveObject() {
   return state.objects.find(o => o.id === state.activeObjId) || null;
 }
@@ -586,6 +588,7 @@ async function createNewObject() {
   closeModal("newObjModal");
   selectObject(newObj.id, true);
 
+  // Отправка события new_object в Make.com
   sendWebhookPayload({
     event: "new_object",
     timestamp: new Date().toISOString(),
@@ -594,6 +597,7 @@ async function createNewObject() {
   }).catch(() => {});
 }
 
+/* ==================== КАТАЛОГ И КАРТОЧКИ ДВЕРЕЙ ==================== */
 function getCategoriesList() {
   const map = new Map();
   state.catalog.forEach(item => {
@@ -844,6 +848,7 @@ function addItemToCart(item, qty) {
   showToast(`Добавлено: ${item.name}`);
 }
 
+/* ==================== ВЫБОР ПАРАМЕТРОВ ДВЕРЕЙ (БЕЗ СЛОВА КОНФИГУРАТОР) ==================== */
 function openDoorModal(type) {
   haptic("light");
   state.doorFormType = type;
@@ -1047,6 +1052,7 @@ function addConfiguredItem() {
   renderCatalog();
 }
 
+/* ==================== КОРЗИНА И ОТПРАВКА В MAKE.COM ==================== */
 function renderCart() {
   const activeObj = getActiveObject();
   const titleEl = document.getElementById("cartObjTitle");
@@ -1209,6 +1215,7 @@ async function submitOrder() {
   }
 }
 
+/* ==================== ЗАЯВКИ И АРХИВ ==================== */
 function renderOrders() {
   const listEl = document.getElementById("ordersList");
   if (!listEl) return;
@@ -1257,6 +1264,7 @@ function renderArchive() {
   `).join("");
 }
 
+/* ==================== МОДАЛЬНЫЕ ОКНА И НАСТРОЙКИ ==================== */
 function openModal(id) {
   const el = document.getElementById(id);
   if (el) el.classList.add("open");
@@ -1314,6 +1322,7 @@ function renderAll() {
   renderArchive();
 }
 
+/* ==================== ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ ==================== */
 document.addEventListener("DOMContentLoaded", () => {
   if (tg) {
     try {

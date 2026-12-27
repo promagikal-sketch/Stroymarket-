@@ -5,12 +5,12 @@ const DEFAULT_CONFIG = {
 };
 
 const STORAGE_KEYS = {
-  config: "sm_config_v6",
-  objects: "sm_objects_v6",
-  catalog: "sm_catalog_v6",
-  activeObjId: "sm_active_obj_v6",
-  carts: "sm_carts_v6",
-  orders: "sm_orders_v6"
+  config: "sm_config_v7",
+  objects: "sm_objects_v7",
+  catalog: "sm_catalog_v7",
+  activeObjId: "sm_active_obj_v7",
+  carts: "sm_carts_v7",
+  orders: "sm_orders_v7"
 };
 
 let state = {
@@ -96,8 +96,61 @@ function cleanCategoryName(raw) {
   let s = String(raw || "").trim();
   s = s.replace(/^[0-9\s.\-–—)_:]+/, "").trim();
   if (!s) return "Прочее";
-  if (/двер|окн/i.test(s)) return "🚪 Двери";
+  if (/двер|окн/i.test(s)) return "Двери";
   return s;
+}
+
+function getCategoryStyle(catName) {
+  const name = String(catName || "").toLowerCase();
+  if (name.includes("двер")) {
+    return { icon: "🚪", bg: "rgba(249, 115, 22, 0.16)", border: "rgba(249, 115, 22, 0.48)", accent: "#fdba74" };
+  }
+  if (name.includes("кровл") || name.includes("фасад")) {
+    return { icon: "🏠", bg: "rgba(239, 68, 68, 0.14)", border: "rgba(239, 68, 68, 0.42)", accent: "#fca5a5" };
+  }
+  if (name.includes("металл")) {
+    return { icon: "⚙️", bg: "rgba(100, 116, 139, 0.18)", border: "rgba(148, 163, 184, 0.42)", accent: "#cbd5e1" };
+  }
+  if (name.includes("бетон") || name.includes("жби")) {
+    return { icon: "🏗️", bg: "rgba(148, 163, 184, 0.15)", border: "rgba(148, 163, 184, 0.40)", accent: "#e2e8f0" };
+  }
+  if (name.includes("пило")) {
+    return { icon: "🪵", bg: "rgba(217, 119, 6, 0.16)", border: "rgba(217, 119, 6, 0.45)", accent: "#fcd34d" };
+  }
+  if (name.includes("общестро")) {
+    return { icon: "🧱", bg: "rgba(234, 88, 12, 0.16)", border: "rgba(234, 88, 12, 0.45)", accent: "#fdba74" };
+  }
+  if (name.includes("сух") || name.includes("смес") || name.includes("штукатур")) {
+    return { icon: "🪣", bg: "rgba(234, 179, 8, 0.14)", border: "rgba(234, 179, 8, 0.42)", accent: "#fde047" };
+  }
+  if (name.includes("гипсокартон")) {
+    return { icon: "📐", bg: "rgba(34, 197, 94, 0.14)", border: "rgba(34, 197, 94, 0.42)", accent: "#86efac" };
+  }
+  if (name.includes("утеплит") || name.includes("изоляц")) {
+    return { icon: "🧶", bg: "rgba(236, 72, 153, 0.14)", border: "rgba(236, 72, 153, 0.42)", accent: "#f9a8d4" };
+  }
+  if (name.includes("лакокрас") || name.includes("краск")) {
+    return { icon: "🎨", bg: "rgba(168, 85, 247, 0.15)", border: "rgba(168, 85, 247, 0.44)", accent: "#d8b4fe" };
+  }
+  if (name.includes("сантех") || name.includes("отоплен")) {
+    return { icon: "🚰", bg: "rgba(14, 165, 233, 0.15)", border: "rgba(14, 165, 233, 0.45)", accent: "#7dd3fc" };
+  }
+  if (name.includes("электр") || name.includes("освещ")) {
+    return { icon: "⚡", bg: "rgba(250, 204, 21, 0.15)", border: "rgba(250, 204, 21, 0.45)", accent: "#fef08a" };
+  }
+  if (name.includes("наполь") || name.includes("плитк")) {
+    return { icon: "🟦", bg: "rgba(6, 182, 212, 0.15)", border: "rgba(6, 182, 212, 0.44)", accent: "#67e8f9" };
+  }
+  if (name.includes("инструмент") || name.includes("расходник")) {
+    return { icon: "🛠️", bg: "rgba(244, 63, 94, 0.14)", border: "rgba(244, 63, 94, 0.42)", accent: "#fda4af" };
+  }
+  if (name.includes("крепеж") || name.includes("метиз")) {
+    return { icon: "🔩", bg: "rgba(99, 102, 241, 0.15)", border: "rgba(99, 102, 241, 0.44)", accent: "#a5b4fc" };
+  }
+  if (name.includes("хоз") || name.includes("сиз")) {
+    return { icon: "🧤", bg: "rgba(16, 185, 129, 0.15)", border: "rgba(16, 185, 129, 0.44)", accent: "#6ee7b7" };
+  }
+  return { icon: "📦", bg: "rgba(59, 130, 246, 0.14)", border: "rgba(59, 130, 246, 0.42)", accent: "#93c5fd" };
 }
 
 function isValidCsvText(text) {
@@ -373,6 +426,14 @@ function updateTopStatus() {
 
 function switchTab(tabName) {
   haptic("select");
+
+  if (tabName === "catalog") {
+    state.selectedCategory = null;
+    state.selectedSubcat = "Все";
+    const searchEl = document.getElementById("searchInput");
+    if (searchEl) searchEl.value = "";
+  }
+
   document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
   const targetSec = document.getElementById(`sec-${tabName}`);
   if (targetSec) targetSec.classList.add("active");
@@ -420,7 +481,6 @@ function renderObjectsMenu() {
 
   listEl.innerHTML = activeList.map(obj => {
     const isSelected = obj.id === state.activeObjId;
-    const objCartCount = (state.carts[obj.id] || []).reduce((s, i) => s + (Number(i.qty) || 1), 0);
 
     return `
       <div class="obj-card ${isSelected ? "selected" : ""}"
@@ -435,34 +495,9 @@ function renderObjectsMenu() {
           </div>
           ${isSelected ? `<span class="obj-badge-active">✓ Активен</span>` : ""}
         </div>
-        <div class="obj-card-actions" onclick="event.stopPropagation()">
-          <button class="obj-mini-btn" onclick="openObjectDetails('${escapeHtml(obj.id)}')">ℹ️ Инфо${objCartCount ? ` (${objCartCount})` : ""}</button>
-          <button class="obj-mini-btn go-cat" onclick="selectObject('${escapeHtml(obj.id)}', true)">🧱 В каталог →</button>
-        </div>
       </div>
     `;
   }).join("");
-}
-
-function openObjectDetails(objId) {
-  haptic("light");
-  const obj = state.objects.find(o => o.id === objId);
-  if (!obj) return;
-
-  document.getElementById("detObjTitle").textContent = obj.name;
-  const cart = state.carts[obj.id] || [];
-  const objOrders = state.orders.filter(ord => ord.objectId === obj.id);
-
-  document.getElementById("detObjBody").innerHTML = `
-    <div class="card-box">
-      <div style="font-size:12px; color:var(--muted);">Ответственный прораб:</div>
-      <div style="font-size:15px; font-weight:800; margin-top:2px;">👷 ${escapeHtml(obj.foreman)}</div>
-      <div style="font-size:12px; color:var(--muted); margin-top:8px;">Позиций в корзине: <b>${cart.length}</b> • Отправлено заявок: <b>${objOrders.length}</b></div>
-    </div>
-    <button class="btn-primary" onclick="closeModal('objDetailModal'); selectObject('${escapeHtml(obj.id)}', true);">🧱 Выбрать объект и открыть каталог</button>
-    <button class="btn-secondary" style="margin-top:8px;" onclick="toggleArchiveObject('${escapeHtml(obj.id)}')">${obj.archived ? "♻️ Вернуть из архива" : "📦 Перенести в архив"}</button>
-  `;
-  openModal("objDetailModal");
 }
 
 function toggleArchiveObject(objId) {
@@ -529,7 +564,7 @@ async function createNewObject() {
 
 function getAllCategories() {
   const map = new Map();
-  map.set("🚪 Двери", { name: "🚪 Двери", count: 0 });
+  map.set("Двери", { name: "Двери", count: 0 });
 
   state.catalog.forEach(item => {
     const cat = item.category || "Прочее";
@@ -608,18 +643,31 @@ function renderCatalog() {
     itemsList.innerHTML = "";
     catGrid.style.display = "grid";
 
-    catGrid.innerHTML = categories.map(c => `
-      <div class="cat-card" onclick="openCategory('${escapeHtml(c.name)}')">
-        <div class="cat-card-title">${escapeHtml(c.name)}</div>
-        <div class="cat-card-count">${c.name === "🚪 Двери" ? `Входные, межкомнатные${c.count ? ` + ${c.count} поз.` : ""}` : `${c.count} поз.`}</div>
-      </div>
-    `).join("");
+    catGrid.innerHTML = categories.map(c => {
+      const st = getCategoryStyle(c.name);
+      const countText = c.name === "Двери"
+        ? `Входные, межкомнатные${c.count ? ` + ${c.count} поз.` : ""}`
+        : `${c.count} поз.`;
+
+      return `
+        <div class="cat-card"
+             style="--cat-bg:${st.bg}; --cat-border:${st.border}; --cat-accent:${st.accent};"
+             onclick="openCategory('${escapeHtml(c.name)}')">
+          <div class="cat-card-icon">${st.icon}</div>
+          <div>
+            <div class="cat-card-title">${escapeHtml(c.name)}</div>
+            <div class="cat-card-count">${countText}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
     return;
   }
 
   catGrid.style.display = "none";
   catHeader.style.display = "block";
-  document.getElementById("currentCatTitle").textContent = state.selectedCategory;
+  const st = getCategoryStyle(state.selectedCategory);
+  document.getElementById("currentCatTitle").textContent = `${st.icon} ${state.selectedCategory}`;
 
   const catItems = state.catalog.filter(it => it.category === state.selectedCategory);
   const subcats = Array.from(new Set(catItems.map(i => i.subcat).filter(Boolean)));
@@ -635,7 +683,7 @@ function renderCatalog() {
   }
 
   let html = "";
-  if (state.selectedCategory === "🚪 Двери") {
+  if (state.selectedCategory === "Двери") {
     html += renderDoorSpecialCards();
   }
 
@@ -860,15 +908,16 @@ const DOOR_OPTIONS = {
     "300 мм",
     "400 мм"
   ],
-  hingeTypes: [
-    "Накладные (бабочки)",
-    "Врезные карточные",
-    "Скрытые"
-  ],
-  hardwareColors: [
-    "Черный мат",
-    "Хром",
-    "Графит"
+  hingesAndColors: [
+    "Накладные (бабочки) — Черный мат",
+    "Накладные (бабочки) — Хром",
+    "Накладные (бабочки) — Графит",
+    "Врезные карточные — Черный мат",
+    "Врезные карточные — Хром",
+    "Врезные карточные — Графит",
+    "Скрытые — Черный мат",
+    "Скрытые — Хром",
+    "Скрытые — Графит"
   ],
   locks: [
     "Замок с язычком (межкомнатный)",
@@ -906,8 +955,7 @@ function openDoorModal(mode) {
       opening: DOOR_OPTIONS.interiorOpenings[0],
       casing: DOOR_OPTIONS.casings[1],
       dobor: DOOR_OPTIONS.dobors[0],
-      hingeType: DOOR_OPTIONS.hingeTypes[1],
-      hardwareColor: DOOR_OPTIONS.hardwareColors[0],
+      hinges: DOOR_OPTIONS.hingesAndColors[3],
       lock: DOOR_OPTIONS.locks[0],
       handle: DOOR_OPTIONS.handles[0],
       qty: 1
@@ -924,18 +972,18 @@ function setDoorField(field, value) {
   renderDoorForm();
 }
 
-function renderChipGroup(title, field, options) {
+function renderSelectField(label, field, options) {
   const current = state.doorForm[field];
   return `
-    <div class="cfg-group">
-      <div class="cfg-group-title">${title}</div>
-      <div class="chip-grid">
+    <div class="field">
+      <label>${label}</label>
+      <select onchange="setDoorField('${field}', this.value)">
         ${options.map(opt => {
           const val = typeof opt === "object" ? opt.short : opt;
           const lbl = typeof opt === "object" ? opt.label : opt;
-          return `<button type="button" class="chip ${current === val ? "selected" : ""}" onclick="setDoorField('${field}', '${escapeHtml(val)}')">${escapeHtml(lbl)}</button>`;
+          return `<option value="${escapeHtml(val)}" ${current === val ? "selected" : ""}>${escapeHtml(lbl)}</option>`;
         }).join("")}
-      </div>
+      </select>
     </div>
   `;
 }
@@ -945,33 +993,24 @@ function renderDoorForm() {
   const f = state.doorForm;
 
   if (state.currentDoorMode === "entrance") {
-    const previewSize = f.size === "Свой нестандартный размер" ? (f.customSize.trim() || "нестандарт") : f.size.replace(" × ", "x");
+    const previewSize = f.size === "Свой нестандартный размер"
+      ? (f.customSize.trim() || "нестандарт")
+      : f.size.replace(" × ", "x");
     const previewText = `Дверь входная ${f.model}, ${previewSize}, открывание: ${f.opening} — ${f.qty} компл.`;
 
     bodyEl.innerHTML = `
-      <div class="cfg-group">
-        <div class="cfg-group-title">1. Модель двери (3 модели поставщика)</div>
-        <div class="field" style="margin-bottom:0;">
-          <select onchange="setDoorField('model', this.value)">
-            ${DOOR_OPTIONS.entranceModels.map(m => `
-              <option value="${escapeHtml(m)}" ${f.model === m ? "selected" : ""}>${escapeHtml(m)}</option>
-            `).join("")}
-          </select>
-        </div>
-      </div>
-
-      ${renderChipGroup("2. Размер блока / полотна", "size", DOOR_OPTIONS.entranceSizes)}
+      ${renderSelectField("1. Модель двери (3 модели поставщика)", "model", DOOR_OPTIONS.entranceModels)}
+      ${renderSelectField("2. Размер блока / полотна", "size", DOOR_OPTIONS.entranceSizes)}
       ${f.size === "Свой нестандартный размер" ? `
         <div class="field">
           <label>Укажите нестандартный размер (Ш×В мм)</label>
           <input type="text" value="${escapeHtml(f.customSize)}" oninput="state.doorForm.customSize=this.value; updateDoorPreview();" placeholder="Например: 1050×2100 мм">
         </div>
       ` : ""}
-
-      ${renderChipGroup("3. Сторона открывания (вид снаружи)", "opening", DOOR_OPTIONS.entranceOpenings)}
+      ${renderSelectField("3. Сторона открывания (вид снаружи)", "opening", DOOR_OPTIONS.entranceOpenings)}
 
       <div class="field">
-        <label>Количество (компл.)</label>
+        <label>4. Количество (компл.)</label>
         <input type="number" min="1" value="${f.qty}" oninput="state.doorForm.qty=Math.max(1, parseInt(this.value)||1); updateDoorPreview();">
       </div>
 
@@ -982,16 +1021,7 @@ function renderDoorForm() {
     `;
   } else {
     bodyEl.innerHTML = `
-      <div class="cfg-group">
-        <div class="cfg-group-title">1. Модель / Цвет полотна</div>
-        <div class="field" style="margin-bottom:0;">
-          <select onchange="setDoorField('modelColor', this.value)">
-            ${DOOR_OPTIONS.interiorModelsAndColors.map(mc => `
-              <option value="${escapeHtml(mc)}" ${f.modelColor === mc ? "selected" : ""}>${escapeHtml(mc)}</option>
-            `).join("")}
-          </select>
-        </div>
-      </div>
+      ${renderSelectField("1. Модель / Цвет полотна", "modelColor", DOOR_OPTIONS.interiorModelsAndColors)}
       ${f.modelColor === "Ввод модели и цвета вручную" ? `
         <div class="field">
           <label>Укажите модель и цвет полотна вручную</label>
@@ -999,7 +1029,7 @@ function renderDoorForm() {
         </div>
       ` : ""}
 
-      ${renderChipGroup("2. Ширина × Высота полотна", "size", DOOR_OPTIONS.interiorSizes)}
+      ${renderSelectField("2. Ширина × Высота полотна", "size", DOOR_OPTIONS.interiorSizes)}
       ${f.size === "Нестандарт (ввести вручную)" ? `
         <div class="field">
           <label>Укажите нестандартный размер (мм)</label>
@@ -1007,16 +1037,15 @@ function renderDoorForm() {
         </div>
       ` : ""}
 
-      ${renderChipGroup("3. Сторона открывания", "opening", DOOR_OPTIONS.interiorOpenings)}
-      ${renderChipGroup("4. Наличники", "casing", DOOR_OPTIONS.casings)}
-      ${renderChipGroup("5. Доборная доска", "dobor", DOOR_OPTIONS.dobors)}
-      ${renderChipGroup("6. Петли (тип)", "hingeType", DOOR_OPTIONS.hingeTypes)}
-      ${renderChipGroup("7. Цвет фурнитуры", "hardwareColor", DOOR_OPTIONS.hardwareColors)}
-      ${renderChipGroup("8. Механизм замка", "lock", DOOR_OPTIONS.locks)}
-      ${renderChipGroup("9. Ручка на розетке", "handle", DOOR_OPTIONS.handles)}
+      ${renderSelectField("3. Сторона открывания", "opening", DOOR_OPTIONS.interiorOpenings)}
+      ${renderSelectField("4. Наличники", "casing", DOOR_OPTIONS.casings)}
+      ${renderSelectField("5. Доборная доска", "dobor", DOOR_OPTIONS.dobors)}
+      ${renderSelectField("6. Петли и цвет фурнитуры", "hinges", DOOR_OPTIONS.hingesAndColors)}
+      ${renderSelectField("7. Механизм замка", "lock", DOOR_OPTIONS.locks)}
+      ${renderSelectField("8. Ручка на розетке", "handle", DOOR_OPTIONS.handles)}
 
       <div class="field">
-        <label>Количество (компл.)</label>
+        <label>9. Количество (компл.)</label>
         <input type="number" min="1" value="${f.qty}" oninput="state.doorForm.qty=Math.max(1, parseInt(this.value)||1)">
       </div>
     `;
@@ -1027,7 +1056,9 @@ function updateDoorPreview() {
   const el = document.getElementById("entrancePreviewText");
   if (!el || state.currentDoorMode !== "entrance") return;
   const f = state.doorForm;
-  const previewSize = f.size === "Свой нестандартный размер" ? (f.customSize.trim() || "нестандарт") : f.size.replace(" × ", "x");
+  const previewSize = f.size === "Свой нестандартный размер"
+    ? (f.customSize.trim() || "нестандарт")
+    : f.size.replace(" × ", "x");
   el.textContent = `Дверь входная ${f.model}, ${previewSize}, открывание: ${f.opening} — ${f.qty} компл.`;
 }
 
@@ -1057,9 +1088,9 @@ function addConfiguredItem() {
       : f.size;
 
     payload = {
-      key: `door_interior_${finalModelColor}_${finalSize}_${f.opening}_${f.casing}_${f.dobor}_${f.hingeType}_${f.hardwareColor}_${f.lock}_${f.handle}`,
+      key: `door_interior_${finalModelColor}_${finalSize}_${f.opening}_${f.casing}_${f.dobor}_${f.hinges}_${f.lock}_${f.handle}`,
       name: `Дверь межкомнатная ${finalModelColor}, ${finalSize}, открывание: ${f.opening}`,
-      details: `Наличники: ${f.casing} | Добор: ${f.dobor} | Петли: ${f.hingeType} (${f.hardwareColor}) | ${f.lock} | Ручка на розетке: ${f.handle}`,
+      details: `Наличники: ${f.casing} | Добор: ${f.dobor} | Петли: ${f.hinges} | ${f.lock} | Ручка на розетке: ${f.handle}`,
       unit: "компл.",
       qty
     };
@@ -1162,7 +1193,7 @@ function buildOrderPlainText(obj, cart, note) {
   ];
   cart.forEach((it, idx) => {
     lines.push(`${idx + 1}. ${it.name} — ${it.qty} ${it.unit}`);
-    if (it.details && it.details !== "🚪 Двери" && !it.details.startsWith("Входная дверь |")) {
+    if (it.details && it.details !== "Двери" && !it.details.startsWith("Входная дверь |")) {
       lines.push(`   ↳ ${it.details}`);
     }
   });

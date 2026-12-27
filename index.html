@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Снабжение — СтройМаркет</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="СтройМаркет">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D0%A1%D0%BD%D0%B0%D0%B1%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%20%E2%80%94%20%D0%A1%D1%82%D1%80%D0%BE%D0%B9%D0%9C%D0%B0%D1%80%D0%BA%D0%B5%D1%82%22%2C%22short_name%22%3A%22%D0%A1%D1%82%D1%80%D0%BE%D0%B9%D0%9C%D0%B0%D1%80%D0%BA%D0%B5%D1%82%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1120%22%2C%22theme_color%22%3A%22%230b1120%22%7D">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand">
+        <button class="home-pill" onclick="goMainMenu()" title="В главное меню">🏠 Меню</button>
+        <span class="badge-snab">СНАБ</span>
+        <span>СтройМаркет</span>
+      </div>
+      <div class="top-actions">
+        <span id="catalogCounter" class="sync-pill" onclick="syncAllData(false)">Загрузка...</span>
+        <button class="icon-btn" onclick="openSettings()" title="Настройки">⚙️</button>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div id="activeStatusText" class="status-text browse">👁 Объект не выбран</div>
+      <button id="statusActionBtn" class="status-action" onclick="goMainMenu()">Выбрать</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ГЛАВНОЕ МЕНЮ (ВЫБОР ОБЪЕКТА) -->
+    <section id="sec-menu" class="section active">
+      <div class="menu-hdr">
+        <div>
+          <div class="menu-title">Выберите объект для закупки</div>
+          <div id="menuSubTitle" class="menu-sub">Активные строительные площадки</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="margin-bottom: 12px;" onclick="openModal('newObjModal')">＋ Создать новый объект</button>
+
+      <div id="menuObjectsList"></div>
+    </section>
+
+    <!-- КАТАЛОГ -->
+    <section id="sec-catalog" class="section">
+      <input type="search" id="searchInput" class="search-box" placeholder="🔍 Поиск по каталогу (саморез, профиль, бетон...)" oninput="renderCatalog()">
+      <div id="catHeader" style="display:none; margin-bottom:10px;">
+        <button class="pill" onclick="backToCategories()">← Все 17 категорий</button>
+        <div id="currentCatTitle" style="font-size:16px; font-weight:800; margin-top:8px;"></div>
+      </div>
+      <div id="subcatPills" class="pill-row" style="display:none;"></div>
+      <div id="categoriesGrid" class="cat-grid"></div>
+      <div id="itemsList"></div>
+    </section>
+
+    <!-- КОРЗИНА -->
+    <section id="sec-cart" class="section">
+      <div class="card-box">
+        <div style="font-size:11px; color:var(--muted);">Активный объект:</div>
+        <div id="cartObjTitle" style="font-size:15px; font-weight:800; margin-top:2px;">Не выбран</div>
+        <div id="cartObjForeman" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+      </div>
+      <div id="cartItemsContainer"></div>
+      <div id="cartFooter" style="display:none; margin-top:12px;">
+        <div class="field">
+          <label>Комментарий к заявке (необязательно)</label>
+          <input type="text" id="orderNote" placeholder="Например: срочно на утро, выгрузка краном">
+        </div>
+        <button id="sendOrderBtn" class="btn-primary" onclick="submitOrder()">🚀 Отправить заявку в снабжение</button>
+        <button class="btn-secondary" style="margin-top:8px;" onclick="copyOrderText()">📋 Скопировать текстом для Telegram</button>
+      </div>
+    </section>
+
+    <!-- ЗАЯВКИ -->
+    <section id="sec-orders" class="section">
+      <div style="font-size:16px; font-weight:800; margin-bottom:10px;">История отправленных заявок</div>
+      <div id="ordersList"></div>
+    </section>
+
+    <!-- АРХИВ -->
+    <section id="sec-archive" class="section">
+      <div style="font-size:16px; font-weight:800; margin-bottom:10px;">Архив закрытых объектов</div>
+      <div id="archiveList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="menu" onclick="switchTab('menu')">
+      <span class="ico">🏠</span><span>Меню</span>
+    </button>
+    <button class="nav-btn" data-tab="catalog" onclick="switchTab('catalog')">
+      <span class="ico">🧱</span><span>Каталог</span>
+    </button>
+    <button class="nav-btn" data-tab="cart" onclick="switchTab('cart')">
+      <span class="ico">🛒</span><span>Корзина</span>
+      <span id="cartBadge" class="cart-badge" style="display:none;">0</span>
+    </button>
+    <button class="nav-btn" data-tab="orders" onclick="switchTab('orders')">
+      <span class="ico">📋</span><span>Заявки</span>
+    </button>
+    <button class="nav-btn" data-tab="archive" onclick="switchTab('archive')">
+      <span class="ico">📦</span><span>Архив</span>
+    </button>
+  </nav>
+
+  <!-- МОДАЛКА: ВЫБОР ОБЪЕКТА ПРИ ДОБАВЛЕНИИ В РЕЖИМЕ ПРОСМОТРА -->
+  <div id="pickObjModal" class="modal-bg" onclick="if(event.target===this)closeModal('pickObjModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-title">Для какого объекта добавить товар?</div>
+        <button class="close-btn" onclick="closeModal('pickObjModal')">✕</button>
+      </div>
+      <div id="pendingItemInfo" style="font-size:12px; color:var(--muted); margin-bottom:12px;"></div>
+      <div id="pickObjList"></div>
+      <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal('pickObjModal'); openModal('newObjModal');">＋ Создать новый объект</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: КАРТОЧКА ОБЪЕКТА -->
+  <div id="objDetailModal" class="modal-bg" onclick="if(event.target===this)closeModal('objDetailModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-title" id="detObjTitle">Карточка объекта</div>
+        <button class="close-btn" onclick="closeModal('objDetailModal')">✕</button>
+      </div>
+      <div id="detObjBody"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: НОВЫЙ ОБЪЕКТ -->
+  <div id="newObjModal" class="modal-bg" onclick="if(event.target===this)closeModal('newObjModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-title">Новый строительный объект</div>
+        <button class="close-btn" onclick="closeModal('newObjModal')">✕</button>
+      </div>
+      <div class="field">
+        <label>Название / Адрес объекта *</label>
+        <input type="text" id="newObjName" placeholder="ул. Рабочая, 15 (Реконструкция)">
+      </div>
+      <div class="field">
+        <label>Ответственный прораб *</label>
+        <input type="text" id="newObjForeman" placeholder="Сергей (Прораб)">
+      </div>
+      <button class="btn-primary" onclick="createNewObject()">Создать и перейти к закупке</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: УМНЫЙ КОНФИГУРАТОР -->
+  <div id="configModal" class="modal-bg" onclick="if(event.target===this)closeModal('configModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-title" id="cfgTitle">Конфигуратор позиции</div>
+        <button class="close-btn" onclick="closeModal('configModal')">✕</button>
+      </div>
+      <div id="cfgBody"></div>
+      <button class="btn-primary" onclick="addConfiguredItem()">Добавить в корзину</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: НАСТРОЙКИ -->
+  <div id="settingsModal" class="modal-bg" onclick="if(event.target===this)closeModal('settingsModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-title">⚙️ Настройки и синхронизация</div>
+        <button class="close-btn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div id="diagBox" style="background:#0b1120; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:11px; color:var(--muted); margin-bottom:12px;"></div>
+      <div class="field">
+        <label>Make.com Custom Webhook URL</label>
+        <input type="url" id="setWebhookUrl">
+      </div>
+      <div class="field">
+        <label>CSV-ссылка «Каталог»</label>
+        <input type="url" id="setCatalogUrl">
+      </div>
+      <div class="field">
+        <label>CSV-ссылка «Объекты»</label>
+        <input type="url" id="setObjectsUrl">
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">💾 Сохранить и обновить базу</button>
+      <button class="btn-secondary" style="margin-top:8px; border-color:#dc2626; color:#fca5a5;" onclick="forceResetCache()">🔄 Сбросить кэш (принудительно)</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=2"></script>
+</body>
+</html>
